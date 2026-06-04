@@ -4,7 +4,9 @@ import React, {
 	hydrate,
 	Fragment,
 	Suspense,
+	lazy,
 	memo,
+	useId,
 	useState
 } from 'preact/compat';
 import { logCall, getLog, clearLog } from '../../../test/_util/logCall';
@@ -15,6 +17,7 @@ import {
 } from '../../../test/_util/helpers';
 import { ul, li, div } from '../../../test/_util/dom';
 import { createLazy, createSuspenseLoader } from './suspense-utils';
+import { renderToStringAsync } from 'preact-render-to-string';
 
 /* eslint-env browser, mocha */
 describe('suspense hydration', () => {
@@ -71,6 +74,58 @@ describe('suspense hydration', () => {
 				throw unhandledEvents[0].reason;
 			}
 		}
+	});
+
+	it('is stable for async Suspense siblings resolving in different orders', async () => {
+		const getIds = html =>
+			Object.fromEntries(
+				[...html.matchAll(/<span id="([^"]+)">([AB])<\/span>/g)].map(
+					([, id, name]) => [name, id]
+				)
+			);
+
+		async function renderWithResolveOrder(order) {
+			const loaders = {};
+
+			function Field({ name }) {
+				const id = useId();
+				return <span id={id}>{name}</span>;
+			}
+
+			const createLazy = name =>
+				lazy(
+					() =>
+						new Promise(resolve => {
+							loaders[name] = () =>
+								resolve({ default: () => <Field name={name} /> });
+						})
+				);
+
+			const A = createLazy('A');
+			const B = createLazy('B');
+			const rendered = renderToStringAsync(
+				<div>
+					<Suspense fallback={null}>
+						<A />
+					</Suspense>
+					<Suspense fallback={null}>
+						<B />
+					</Suspense>
+				</div>
+			);
+
+			await Promise.resolve();
+			order.some(name => loaders[name]());
+
+			return getIds(await rendered);
+		}
+
+		const ordered = await renderWithResolveOrder(['A', 'B']);
+		const reversed = await renderWithResolveOrder(['B', 'A']);
+
+		expect(new Set(Object.values(ordered)).size).to.equal(2);
+		expect(new Set(Object.values(reversed)).size).to.equal(2);
+		expect(reversed).to.deep.equal(ordered);
 	});
 
 	it('should leave DOM untouched when suspending while hydrating', () => {
