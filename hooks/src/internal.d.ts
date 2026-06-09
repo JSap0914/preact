@@ -11,6 +11,7 @@ import { Reducer, StateUpdater } from '.';
 export { PreactContext };
 
 export interface Options extends PreactOptions {
+	_mask?: [number, number];
 	/** Attach a hook that is invoked before a vnode is diffed. */
 	_diff?(vnode: VNode): void;
 	diffed?(vnode: VNode): void;
@@ -43,7 +44,7 @@ export interface Component extends Omit<
 }
 
 export interface VNode extends Omit<PreactVNode, '_component'> {
-	_mask?: [number | string, number];
+	_mask?: [number, number];
 	_component?: Component; // Override with our specific Component type
 }
 
