@@ -45,33 +45,6 @@ options.unmount = function (vnode) {
 
 let globalSuspenseCounter = 0;
 
-function getRootMask(vnode) {
-	let root = vnode,
-		mask;
-	while (root) {
-		if (root._mask) mask = root._mask;
-		if (root._parent == null) break;
-		root = root._parent;
-	}
-
-	if (!mask && root) mask = root._mask = options._mask || [0, 0];
-	return mask;
-}
-
-function setSuspenseMask(component) {
-	let vnode = component._vnode,
-		mask;
-	if (vnode._mask) {
-		component._mask = vnode._mask;
-	} else if (component._mask) {
-		vnode._mask = component._mask;
-	} else if ((mask = getRootMask(vnode))) {
-		globalSuspenseCounter = ++mask[0];
-		vnode._mask = component._mask = [globalSuspenseCounter, 0];
-		mask[1]++;
-	}
-}
-
 function detachedClone(vnode, detachedParent, parentDom) {
 	if (vnode) {
 		if (vnode._component && vnode._component.__hooks) {
@@ -227,8 +200,17 @@ Suspense.prototype.componentWillUnmount = function () {
  * @param {import('./internal').SuspenseState} state
  */
 Suspense.prototype.render = function (props, state) {
-	setSuspenseMask(this);
-	let vnode = this._vnode;
+	let vnode = this._vnode,
+		mask = vnode._mask || this._mask,
+		root = vnode;
+	if (!mask) {
+		while (root._parent) root = root._parent;
+		root = root._mask || options._mask || (root._mask = [0, 0]);
+		globalSuspenseCounter = ++root[0];
+		mask = [globalSuspenseCounter, 0];
+		root[1]++;
+	}
+	vnode._mask = this._mask = mask;
 
 	if (this._detachOnNextRender) {
 		// When the Suspense's _vnode was created by a call to createVNode
