@@ -204,9 +204,10 @@ Suspense.prototype.componentWillUnmount = function () {
  * @param {import('./internal').SuspenseState} state
  */
 Suspense.prototype.render = function (props, state) {
-	let vnode = this._vnode,
-		mask = vnode._mask || this._mask;
-	vnode._mask = this._mask = mask || [++globalSuspenseCounter, 0];
+	let vnode = this._vnode;
+	if (!vnode._mask) {
+		vnode._mask = [++globalSuspenseCounter, 0];
+	}
 
 	if (this._detachOnNextRender) {
 		// When the Suspense's _vnode was created by a call to createVNode
