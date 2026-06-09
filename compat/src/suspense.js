@@ -49,12 +49,6 @@ options._root = function (vnode, parentDom) {
 	globalSuspenseCounter = 0;
 	if (oldRoot) oldRoot(vnode, parentDom);
 };
-const oldCommit = options._commit;
-options._commit = function (vnode, commitQueue) {
-	if (oldCommit) oldCommit(vnode, commitQueue);
-	globalSuspenseCounter = 0;
-};
-
 function detachedClone(vnode, detachedParent, parentDom) {
 	if (vnode) {
 		if (vnode._component && vnode._component.__hooks) {
