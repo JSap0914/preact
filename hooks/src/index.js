@@ -38,9 +38,9 @@ options._diff = vnode => {
 };
 
 options._root = (vnode, parentDom) => {
-	let mask = vnode && parentDom._children && parentDom._children._mask;
-	if (mask) vnode._mask = options._mask = mask;
-	else options._mask = [0, 0];
+	if (vnode && parentDom._children && parentDom._children._mask) {
+		vnode._mask = parentDom._children._mask;
+	}
 
 	if (oldRoot) oldRoot(vnode, parentDom);
 };

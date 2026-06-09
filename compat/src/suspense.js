@@ -44,6 +44,16 @@ options.unmount = function (vnode) {
 };
 
 let globalSuspenseCounter = 0;
+const oldRoot = options._root;
+options._root = function (vnode, parentDom) {
+	globalSuspenseCounter = 0;
+	if (oldRoot) oldRoot(vnode, parentDom);
+};
+const oldCommit = options._commit;
+options._commit = function (vnode, commitQueue) {
+	if (oldCommit) oldCommit(vnode, commitQueue);
+	globalSuspenseCounter = 0;
+};
 
 function detachedClone(vnode, detachedParent, parentDom) {
 	if (vnode) {
@@ -201,16 +211,8 @@ Suspense.prototype.componentWillUnmount = function () {
  */
 Suspense.prototype.render = function (props, state) {
 	let vnode = this._vnode,
-		mask = vnode._mask || this._mask,
-		root = vnode;
-	if (!mask) {
-		while (root._parent) root = root._parent;
-		root = root._mask || options._mask || (root._mask = [0, 0]);
-		globalSuspenseCounter = ++root[0];
-		mask = [globalSuspenseCounter, 0];
-		root[1]++;
-	}
-	vnode._mask = this._mask = mask;
+		mask = vnode._mask || this._mask;
+	vnode._mask = this._mask = mask || [++globalSuspenseCounter, 0];
 
 	if (this._detachOnNextRender) {
 		// When the Suspense's _vnode was created by a call to createVNode
